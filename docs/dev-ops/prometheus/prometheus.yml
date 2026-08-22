@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  # 营销中台三大限界上下文应用指标采集
+  # 注意: 各 app 需引入 spring-boot-starter-actuator + micrometer-registry-prometheus
+  # 并在 application.yml 暴露 management.endpoints.web.exposure.include=prometheus
+  # app 在宿主机 IDE 启动时, 容器内通过 host.docker.internal 访问宿主机端口
+  - job_name: 'mid-platform-app'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets:
+          - 'host.docker.internal:18091'   # seckill-market
+          - 'host.docker.internal:18092'   # group-buy-market
+          - 'host.docker.internal:18093'   # lottery-market
+        labels:
+          app: 'mid-platform'

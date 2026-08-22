@@ -1,5 +1,10 @@
 -- ============================================================
--- 营销中台 · 秒杀微服务(mid_platform_seckill) 初始化脚本
+-- 营销中台 mid-platform 初始化脚本
+-- 由 docker-entrypoint-initdb.d 在 MySQL 首次启动时自动执行
+-- ============================================================
+
+-- ============================================================
+-- 1. 秒杀微服务 mid_platform_seckill
 -- ============================================================
 CREATE DATABASE IF NOT EXISTS mid_platform_seckill DEFAULT CHARSET utf8mb4;
 USE mid_platform_seckill;
@@ -38,3 +43,15 @@ CREATE TABLE IF NOT EXISTS seckill_order (
     PRIMARY KEY (order_id),
     KEY idx_seckill_order_user_activity (user_id, activity_id, order_status)
 ) ENGINE=InnoDB COMMENT='秒杀订单表';
+
+-- ============================================================
+-- 2. 拼团微服务 mid_platform_groupbuy
+--    表结构随 group-buy-market 领域实现补齐
+-- ============================================================
+CREATE DATABASE IF NOT EXISTS mid_platform_groupbuy DEFAULT CHARSET utf8mb4;
+
+-- ============================================================
+-- 3. 抽奖微服务 mid_platform_lottery
+--    表结构随 lottery-market 领域实现补齐
+-- ============================================================
+CREATE DATABASE IF NOT EXISTS mid_platform_lottery DEFAULT CHARSET utf8mb4;
