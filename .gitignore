@@ -1,0 +1,27 @@
+# Maven
+target/
+*.class
+*.war
+*.ear
+*.jar.bak
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 本地环境配置（不提交敏感信息）
+application-local.yml
+application-dev.yml
+.env

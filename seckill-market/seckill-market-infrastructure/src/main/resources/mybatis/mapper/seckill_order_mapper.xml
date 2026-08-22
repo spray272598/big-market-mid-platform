@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.seckill.infrastructure.dao.ISeckillOrderDao">
+
+    <insert id="insert" parameterType="cn.bugstack.seckill.infrastructure.dao.po.SeckillOrderPO">
+        INSERT INTO seckill_order(
+            order_id, activity_id, sku_id, product_id, user_id, quantity,
+            price, total_amount, order_status, create_time, expire_time, pay_time
+        ) VALUES (
+            #{orderId}, #{activityId}, #{skuId}, #{productId}, #{userId}, #{quantity},
+            #{price}, #{totalAmount}, #{orderStatus}, #{createTime}, #{expireTime}, #{payTime}
+        )
+    </insert>
+
+    <update id="updateOrderStatus">
+        UPDATE seckill_order
+        SET order_status = #{orderStatus}, create_time = create_time
+        WHERE order_id = #{orderId}
+    </update>
+
+    <select id="queryOrderByOrderId" resultType="cn.bugstack.seckill.infrastructure.dao.po.SeckillOrderPO">
+        SELECT order_id, activity_id, sku_id, product_id, user_id, quantity,
+               price, total_amount, order_status, create_time, expire_time, pay_time
+        FROM seckill_order
+        WHERE order_id = #{orderId}
+    </select>
+
+    <select id="countUserActivityOrders" resultType="int">
+        SELECT COUNT(1)
+        FROM seckill_order
+        WHERE user_id = #{userId} AND activity_id = #{activityId}
+          AND order_status IN (0, 1)
+    </select>
+
+    <select id="queryTimeoutUnpaidOrders" resultType="cn.bugstack.seckill.infrastructure.dao.po.SeckillOrderPO">
+        SELECT order_id, activity_id, sku_id, product_id, user_id, quantity,
+               price, total_amount, order_status, create_time, expire_time, pay_time
+        FROM seckill_order
+        WHERE order_status = 0 AND expire_time &lt;= #{now}
+    </select>
+
+</mapper>

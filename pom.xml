@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>cn.bugstack</groupId>
+    <artifactId>big-market-mid-platform</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>big-market-mid-platform</name>
+    <description>营销中台：基于 DDD 限界上下文，将秒杀、拼团、抽奖拆分为独立微服务</description>
+
+    <modules>
+        <module>mid-platform-common</module>
+        <module>seckill-market</module>
+        <module>group-buy-market</module>
+        <module>lottery-market</module>
+    </modules>
+
+    <properties>
+        <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- 依赖版本统一管理 -->
+        <springboot.version>2.7.12</springboot.version>
+        <mybatis.version>2.3.1</mybatis.version>
+        <mysql.version>8.0.33</mysql.version>
+        <fastjson.version>2.0.28</fastjson.version>
+        <commons-lang3.version>3.9</commons-lang3.version>
+        <guava.version>32.1.3-jre</guava.version>
+        <redisson.version>3.26.0</redisson.version>
+        <dubbo.version>3.0.9</dubbo.version>
+        <nacos.version>2.1.0</nacos.version>
+        <lombok.version>1.18.30</lombok.version>
+        <hutool.version>5.8.25</hutool.version>
+        <project-version>1.0-SNAPSHOT</project-version>
+    </properties>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.7.12</version>
+        <relativePath/>
+    </parent>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- 中台公共模块 -->
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>mid-platform-common</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+
+            <!-- ===== 秒杀 seckill-market ==== -->
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>seckill-market-types</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>seckill-market-api</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>seckill-market-domain</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>seckill-market-infrastructure</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>seckill-market-trigger</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+
+            <!-- ===== 拼团 group-buy-market ==== -->
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>group-buy-market-types</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>group-buy-market-api</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>group-buy-market-domain</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>group-buy-market-infrastructure</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>group-buy-market-trigger</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+
+            <!-- ===== 抽奖 lottery-market ==== -->
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>lottery-market-types</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>lottery-market-api</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>lottery-market-domain</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>lottery-market-infrastructure</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.bugstack</groupId>
+                <artifactId>lottery-market-trigger</artifactId>
+                <version>${project-version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>${java.version}</source>
+                    <target>${java.version}</target>
+                    <encoding>${project.build.sourceEncoding}</encoding>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

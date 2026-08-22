@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>cn.bugstack</groupId>
+        <artifactId>big-market-mid-platform</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>group-buy-market</artifactId>
+    <packaging>pom</packaging>
+    <name>group-buy-market</name>
+    <description>拼团限界上下文微服务（复用/迁移自 group-buy-market 领域模型）</description>
+
+    <modules>
+        <module>group-buy-market-types</module>
+        <module>group-buy-market-api</module>
+        <module>group-buy-market-domain</module>
+        <module>group-buy-market-infrastructure</module>
+        <module>group-buy-market-trigger</module>
+        <module>group-buy-market-app</module>
+    </modules>
+
+</project>

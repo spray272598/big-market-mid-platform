@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>cn.bugstack</groupId>
+        <artifactId>big-market-mid-platform</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>lottery-market</artifactId>
+    <packaging>pom</packaging>
+    <name>lottery-market</name>
+    <description>抽奖限界上下文微服务（复用/迁移自 big-market 领域模型）</description>
+
+    <modules>
+        <module>lottery-market-types</module>
+        <module>lottery-market-api</module>
+        <module>lottery-market-domain</module>
+        <module>lottery-market-infrastructure</module>
+        <module>lottery-market-trigger</module>
+        <module>lottery-market-app</module>
+    </modules>
+
+</project>

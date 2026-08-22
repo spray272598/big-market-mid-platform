@@ -1,0 +1,31 @@
+server:
+  port: 18093
+
+spring:
+  application:
+    name: lottery-market
+  profiles:
+    active: dev
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/mid_platform_lottery?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+
+mybatis:
+  mapper-locations: classpath:/mybatis/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+# Dubbo 注册中心（Nacos）
+dubbo:
+  application:
+    name: lottery-market
+    qos-enable: false
+  registry:
+    address: nacos://127.0.0.1:8848
+  protocol:
+    name: dubbo
+    port: 20893
+  scan:
+    base-packages: cn.bugstack.lottery.trigger.http
