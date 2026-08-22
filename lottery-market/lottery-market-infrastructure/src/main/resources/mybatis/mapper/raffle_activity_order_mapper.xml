@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.lottery.infrastructure.dao.IRaffleActivityOrderDao">
+
+    <insert id="insert" parameterType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityOrder">
+        INSERT INTO raffle_activity_order (user_id, activity_id, strategy_id, order_id, order_time, state, end_date_time, create_time, update_time)
+        VALUES (#{userId}, #{activityId}, #{strategyId}, #{orderId}, #{orderTime}, #{state}, #{endDateTime}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityOrder">
+        UPDATE raffle_activity_order
+        SET state = #{state}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="queryByUserIdAndOrderId" resultType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityOrder">
+        SELECT * FROM raffle_activity_order WHERE user_id = #{userId} AND order_id = #{orderId}
+    </select>
+
+    <select id="queryNoUsedRaffleOrder" resultType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityOrder">
+        SELECT * FROM raffle_activity_order WHERE user_id = #{userId} AND activity_id = #{activityId} AND state = 0 LIMIT 1
+    </select>
+
+    <select id="queryCountByUserIdAndActivityId" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM raffle_activity_order WHERE user_id = #{userId} AND activity_id = #{activityId} AND state IN (0, 1)
+    </select>
+
+</mapper>

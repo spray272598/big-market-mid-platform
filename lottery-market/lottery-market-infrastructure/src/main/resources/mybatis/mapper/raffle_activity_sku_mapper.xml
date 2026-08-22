@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.lottery.infrastructure.dao.IRaffleActivitySkuDao">
+
+    <insert id="insert" parameterType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivitySku">
+        INSERT INTO raffle_activity_sku (activity_id, sku, sku_count, product_id, product_name, create_time, update_time)
+        VALUES (#{activityId}, #{sku}, #{skuCount}, #{productId}, #{productName}, NOW(), NOW())
+    </insert>
+
+    <select id="queryBySku" resultType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivitySku">
+        SELECT * FROM raffle_activity_sku WHERE sku = #{sku}
+    </select>
+
+</mapper>

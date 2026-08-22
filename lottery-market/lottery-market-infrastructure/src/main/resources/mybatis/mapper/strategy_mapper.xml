@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.lottery.infrastructure.dao.IStrategyDao">
+
+    <insert id="insert" parameterType="cn.bugstack.lottery.infrastructure.dao.po.Strategy">
+        INSERT INTO strategy (strategy_id, strategy_name, strategy_desc, state, create_time, update_time)
+        VALUES (#{strategyId}, #{strategyName}, #{strategyDesc}, #{state}, NOW(), NOW())
+    </insert>
+
+    <select id="queryStrategyEntityByStrategyId" resultType="cn.bugstack.lottery.infrastructure.dao.po.Strategy">
+        SELECT * FROM strategy WHERE strategy_id = #{strategyId}
+    </select>
+
+    <select id="queryStrategyIdByActivityId" resultType="java.lang.Long">
+        SELECT s.strategy_id FROM strategy s
+        INNER JOIN raffle_activity ra ON ra.strategy_id = s.strategy_id
+        WHERE ra.activity_id = #{activityId}
+    </select>
+
+</mapper>

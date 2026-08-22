@@ -1,5 +1,6 @@
 package cn.bugstack.lottery.app;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -9,6 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  */
 @SpringBootApplication(scanBasePackages = "cn.bugstack.lottery")
 @EnableScheduling
+@MapperScan("cn.bugstack.lottery.infrastructure.dao")
 public class LotteryMarketApplication {
 
     public static void main(String[] args) {

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.lottery.infrastructure.dao.IStrategyRuleDao">
+
+    <insert id="insert" parameterType="cn.bugstack.lottery.infrastructure.dao.po.StrategyRule">
+        INSERT INTO strategy_rule (strategy_id, award_id, rule_type, rule_model, rule_value, rule_desc, state, create_time, update_time)
+        VALUES (#{strategyId}, #{awardId}, #{ruleType}, #{ruleModel}, #{ruleValue}, #{ruleDesc}, #{state}, NOW(), NOW())
+    </insert>
+
+    <select id="queryStrategyRule" resultType="cn.bugstack.lottery.infrastructure.dao.po.StrategyRule">
+        SELECT * FROM strategy_rule WHERE strategy_id = #{strategyId} AND rule_model = #{ruleModel}
+    </select>
+
+    <select id="queryStrategyRuleValue" resultType="java.lang.String">
+        SELECT rule_value FROM strategy_rule WHERE strategy_id = #{strategyId} AND rule_model = #{ruleModel}
+    </select>
+
+    <select id="queryStrategyRuleValueForAward" resultType="java.lang.String">
+        SELECT rule_value FROM strategy_rule WHERE strategy_id = #{strategyId} AND award_id = #{awardId} AND rule_model = #{ruleModel}
+    </select>
+
+    <select id="queryStrategyRuleList" resultType="cn.bugstack.lottery.infrastructure.dao.po.StrategyRule">
+        SELECT * FROM strategy_rule WHERE strategy_id = #{strategyId}
+    </select>
+
+</mapper>

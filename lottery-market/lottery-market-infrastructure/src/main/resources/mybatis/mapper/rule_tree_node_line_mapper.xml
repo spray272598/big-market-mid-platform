@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.lottery.infrastructure.dao.IRuleTreeNodeLineDao">
+
+    <insert id="insert" parameterType="cn.bugstack.lottery.infrastructure.dao.po.RuleTreeNodeLine">
+        INSERT INTO rule_tree_node_line (tree_id, rule_node_from, rule_node_to, rule_limit_type, rule_limit_value, state, create_time, update_time)
+        VALUES (#{treeId}, #{ruleNodeFrom}, #{ruleNodeTo}, #{ruleLimitType}, #{ruleLimitValue}, #{state}, NOW(), NOW())
+    </insert>
+
+    <select id="queryRuleTreeNodeLineListByTreeId" resultType="cn.bugstack.lottery.infrastructure.dao.po.RuleTreeNodeLine">
+        SELECT * FROM rule_tree_node_line WHERE tree_id = #{treeId}
+    </select>
+
+</mapper>

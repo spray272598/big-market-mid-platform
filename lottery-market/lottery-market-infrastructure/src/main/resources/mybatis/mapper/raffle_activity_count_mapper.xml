@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.lottery.infrastructure.dao.IRaffleActivityCountDao">
+
+    <insert id="insert" parameterType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityCount">
+        INSERT INTO raffle_activity_count (activity_id, total_count, total_surplus_count, day_count, day_surplus_count, month_count, month_surplus_count, create_time, update_time)
+        VALUES (#{activityId}, #{totalCount}, #{totalSurplusCount}, #{dayCount}, #{daySurplusCount}, #{monthCount}, #{monthSurplusCount}, NOW(), NOW())
+    </insert>
+
+    <select id="queryByActivityId" resultType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityCount">
+        SELECT * FROM raffle_activity_count WHERE activity_id = #{activityId}
+    </select>
+
+</mapper>

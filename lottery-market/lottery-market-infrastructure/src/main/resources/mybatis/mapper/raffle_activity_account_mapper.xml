@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.lottery.infrastructure.dao.IRaffleActivityAccountDao">
+
+    <insert id="insert" parameterType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityAccount">
+        INSERT INTO raffle_activity_account (activity_id, user_id, total_count, total_quota, month_count, month_quota, day_count, day_quota, create_time, update_time)
+        VALUES (#{activityId}, #{userId}, #{totalCount}, #{totalQuota}, #{monthCount}, #{monthQuota}, #{dayCount}, #{dayQuota}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityAccount">
+        UPDATE raffle_activity_account
+        SET total_count = #{totalCount}, total_quota = #{totalQuota},
+            month_count = #{monthCount}, month_quota = #{monthQuota},
+            day_count = #{dayCount}, day_quota = #{dayQuota},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="queryByUserIdAndActivityId" resultType="cn.bugstack.lottery.infrastructure.dao.po.RaffleActivityAccount">
+        SELECT * FROM raffle_activity_account WHERE user_id = #{userId} AND activity_id = #{activityId}
+    </select>
+
+</mapper>

@@ -214,6 +214,271 @@ CREATE TABLE IF NOT EXISTS notify_task (
 
 -- ============================================================
 -- 3. 抽奖微服务 mid_platform_lottery
---    表结构随 lottery-market 领域实现补齐
 -- ============================================================
 CREATE DATABASE IF NOT EXISTS mid_platform_lottery DEFAULT CHARSET utf8mb4;
+USE mid_platform_lottery;
+
+-- 抽奖活动
+CREATE TABLE IF NOT EXISTS raffle_activity (
+    id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    activity_id       BIGINT       NOT NULL COMMENT '活动ID',
+    activity_name     VARCHAR(128) NOT NULL COMMENT '活动名称',
+    activity_desc     VARCHAR(256) NOT NULL COMMENT '活动描述',
+    strategy_id       BIGINT       NOT NULL COMMENT '抽奖策略ID',
+    take_limit_count  INT          NOT NULL DEFAULT 1 COMMENT '参与次数限制',
+    state             TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0创建、1激活、2关闭',
+    start_time        DATETIME     NOT NULL COMMENT '开始时间',
+    end_time          DATETIME     NOT NULL COMMENT '结束时间',
+    create_time       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_activity_id (activity_id)
+) ENGINE=InnoDB COMMENT='抽奖活动表';
+
+-- 抽奖活动计数
+CREATE TABLE IF NOT EXISTS raffle_activity_count (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    activity_id      BIGINT NOT NULL COMMENT '活动ID',
+    total_count      INT    NOT NULL COMMENT '总次数',
+    total_surplus_count INT NOT NULL COMMENT '总剩余次数',
+    day_count        INT    NOT NULL COMMENT '日次数',
+    day_surplus_count INT    NOT NULL COMMENT '日剩余次数',
+    month_count      INT    NOT NULL COMMENT '月次数',
+    month_surplus_count INT  NOT NULL COMMENT '月剩余次数',
+    create_time      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_activity_id (activity_id)
+) ENGINE=InnoDB COMMENT='抽奖活动计数表';
+
+-- 抽奖活动SKU
+CREATE TABLE IF NOT EXISTS raffle_activity_sku (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    activity_id BIGINT NOT NULL COMMENT '活动ID',
+    sku         BIGINT NOT NULL COMMENT 'SKU',
+    sku_count   INT    NOT NULL COMMENT 'SKU库存',
+    product_id  VARCHAR(32)  DEFAULT NULL COMMENT '商品ID',
+    product_name VARCHAR(128) DEFAULT NULL COMMENT '商品名称',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_sku (sku)
+) ENGINE=InnoDB COMMENT='抽奖活动SKU表';
+
+-- 抽奖活动Stage（渠道映射）
+CREATE TABLE IF NOT EXISTS raffle_activity_stage (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    channel     VARCHAR(8)   NOT NULL COMMENT '渠道',
+    source      VARCHAR(8)   NOT NULL COMMENT '来源',
+    activity_id BIGINT       NOT NULL COMMENT '活动ID',
+    state       TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id)
+) ENGINE=InnoDB COMMENT='抽奖活动Stage表';
+
+-- 抽奖活动账户
+CREATE TABLE IF NOT EXISTS raffle_activity_account (
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    activity_id  BIGINT       NOT NULL COMMENT '活动ID',
+    user_id      VARCHAR(64)  NOT NULL COMMENT '用户ID',
+    total_count  INT          NOT NULL COMMENT '总次数',
+    total_quota  INT          NOT NULL COMMENT '总配额',
+    month_count  INT          NOT NULL COMMENT '月次数',
+    month_quota  INT          NOT NULL COMMENT '月配额',
+    day_count    INT          NOT NULL COMMENT '日次数',
+    day_quota    INT          NOT NULL COMMENT '日配额',
+    create_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_activity (user_id, activity_id)
+) ENGINE=InnoDB COMMENT='抽奖活动账户表';
+
+-- 抽奖活动账户日
+CREATE TABLE IF NOT EXISTS raffle_activity_account_day (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    activity_id BIGINT      NOT NULL COMMENT '活动ID',
+    user_id     VARCHAR(64) NOT NULL COMMENT '用户ID',
+    day         VARCHAR(10) NOT NULL COMMENT '日期',
+    day_count   INT         NOT NULL COMMENT '日次数',
+    day_quota   INT         NOT NULL COMMENT '日配额',
+    create_time DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_activity_day (user_id, activity_id, day)
+) ENGINE=InnoDB COMMENT='抽奖活动账户日表';
+
+-- 抽奖活动账户月
+CREATE TABLE IF NOT EXISTS raffle_activity_account_month (
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    activity_id  BIGINT      NOT NULL COMMENT '活动ID',
+    user_id      VARCHAR(64) NOT NULL COMMENT '用户ID',
+    month        VARCHAR(7)  NOT NULL COMMENT '月份',
+    month_count  INT         NOT NULL COMMENT '月次数',
+    month_quota  INT         NOT NULL COMMENT '月配额',
+    create_time  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_activity_month (user_id, activity_id, month)
+) ENGINE=InnoDB COMMENT='抽奖活动账户月表';
+
+-- 抽奖活动订单
+CREATE TABLE IF NOT EXISTS raffle_activity_order (
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    user_id      VARCHAR(64)  NOT NULL COMMENT '用户ID',
+    activity_id  BIGINT       NOT NULL COMMENT '活动ID',
+    strategy_id  BIGINT       NOT NULL COMMENT '策略ID',
+    order_id     VARCHAR(16)  NOT NULL COMMENT '订单ID',
+    order_time   DATETIME     NOT NULL COMMENT '下单时间',
+    state        TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0创建、1已使用、2已取消',
+    end_date_time DATETIME    NOT NULL COMMENT '活动结束时间',
+    create_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_order_id (order_id)
+) ENGINE=InnoDB COMMENT='抽奖活动订单表';
+
+-- 策略
+CREATE TABLE IF NOT EXISTS strategy (
+    id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    strategy_id   BIGINT       NOT NULL COMMENT '策略ID',
+    strategy_name VARCHAR(128) NOT NULL COMMENT '策略名称',
+    strategy_desc VARCHAR(256) NOT NULL COMMENT '策略描述',
+    state         TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_strategy_id (strategy_id)
+) ENGINE=InnoDB COMMENT='抽奖策略表';
+
+-- 策略奖品
+CREATE TABLE IF NOT EXISTS strategy_award (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    strategy_id      BIGINT        NOT NULL COMMENT '策略ID',
+    award_id         INT           NOT NULL COMMENT '奖品ID',
+    award_title      VARCHAR(128)  NOT NULL COMMENT '奖品标题',
+    award_subtitle   VARCHAR(256)  DEFAULT NULL COMMENT '奖品副标题',
+    award_rate       DECIMAL(6,4)  NOT NULL COMMENT '中奖概率',
+    award_count      INT           NOT NULL DEFAULT 0 COMMENT '奖品数量',
+    award_surplus_count INT        NOT NULL DEFAULT 0 COMMENT '奖品剩余数量',
+    sort             INT           NOT NULL DEFAULT 0 COMMENT '排序',
+    state            TINYINT       NOT NULL DEFAULT 0 COMMENT '状态',
+    rule_models      VARCHAR(256)  DEFAULT NULL COMMENT '规则模型',
+    create_time      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    KEY idx_strategy_award (strategy_id, award_id)
+) ENGINE=InnoDB COMMENT='策略奖品表';
+
+-- 策略规则
+CREATE TABLE IF NOT EXISTS strategy_rule (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    strategy_id BIGINT      NOT NULL COMMENT '策略ID',
+    award_id    INT         DEFAULT NULL COMMENT '奖品ID',
+    rule_type   TINYINT     NOT NULL DEFAULT 0 COMMENT '规则类型',
+    rule_model  VARCHAR(32) NOT NULL COMMENT '规则模型',
+    rule_value  VARCHAR(256) NOT NULL COMMENT '规则值',
+    rule_desc   VARCHAR(128) NOT NULL COMMENT '规则描述',
+    state       TINYINT     NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_strategy_rule (strategy_id, rule_model)
+) ENGINE=InnoDB COMMENT='策略规则表';
+
+-- 规则树
+CREATE TABLE IF NOT EXISTS rule_tree (
+    id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    tree_id           VARCHAR(32)  NOT NULL COMMENT '树ID',
+    tree_name         VARCHAR(64)  NOT NULL COMMENT '树名称',
+    tree_root_node_id VARCHAR(32)  DEFAULT NULL COMMENT '树根节点ID',
+    state             TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_tree_id (tree_id)
+) ENGINE=InnoDB COMMENT='规则树表';
+
+-- 规则树节点
+CREATE TABLE IF NOT EXISTS rule_tree_node (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    tree_id     VARCHAR(32)  NOT NULL COMMENT '树ID',
+    rule_id     VARCHAR(32)  NOT NULL COMMENT '规则ID',
+    rule_type   VARCHAR(32)  NOT NULL COMMENT '规则类型',
+    rule_value  VARCHAR(256) DEFAULT NULL COMMENT '规则值',
+    node_type   VARCHAR(32)  DEFAULT NULL COMMENT '节点类型',
+    state       TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id)
+) ENGINE=InnoDB COMMENT='规则树节点表';
+
+-- 规则树节点连线
+CREATE TABLE IF NOT EXISTS rule_tree_node_line (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    tree_id          VARCHAR(32)  NOT NULL COMMENT '树ID',
+    rule_node_from   VARCHAR(32)  NOT NULL COMMENT '起始节点',
+    rule_node_to     VARCHAR(32)  NOT NULL COMMENT '目标节点',
+    rule_limit_type  VARCHAR(32)  NOT NULL COMMENT '规则限制类型',
+    rule_limit_value VARCHAR(32)  NOT NULL COMMENT '规则限制值',
+    state            TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id)
+) ENGINE=InnoDB COMMENT='规则树节点连线表';
+
+-- 用户积分账户
+CREATE TABLE IF NOT EXISTS user_credit_account (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    user_id         VARCHAR(64) NOT NULL COMMENT '用户ID',
+    total_amount    INT         NOT NULL DEFAULT 0 COMMENT '总积分',
+    available_amount INT        NOT NULL DEFAULT 0 COMMENT '可用积分',
+    frozen_amount   INT         NOT NULL DEFAULT 0 COMMENT '冻结积分',
+    create_time     DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time     DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_id (user_id)
+) ENGINE=InnoDB COMMENT='用户积分账户表';
+
+-- 用户积分订单
+CREATE TABLE IF NOT EXISTS user_credit_order (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    user_id     VARCHAR(64)  NOT NULL COMMENT '用户ID',
+    order_id    VARCHAR(16)  NOT NULL COMMENT '订单ID',
+    trade_type  VARCHAR(32)  NOT NULL COMMENT '交易类型',
+    trade_name  VARCHAR(32)  NOT NULL COMMENT '交易名称',
+    amount      INT          NOT NULL COMMENT '金额',
+    state       TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_order_id (order_id)
+) ENGINE=InnoDB COMMENT='用户积分订单表';
+
+-- 用户奖品记录
+CREATE TABLE IF NOT EXISTS user_award_record (
+    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    user_id      VARCHAR(64)  NOT NULL COMMENT '用户ID',
+    strategy_id  BIGINT       NOT NULL COMMENT '策略ID',
+    award_id     INT          NOT NULL COMMENT '奖品ID',
+    award_title  VARCHAR(128) NOT NULL COMMENT '奖品标题',
+    order_id     VARCHAR(16)  NOT NULL COMMENT '订单ID',
+    award_time   DATETIME     NOT NULL COMMENT '发奖时间',
+    state        TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_order_id (order_id)
+) ENGINE=InnoDB COMMENT='用户奖品记录表';
+
+-- 任务表
+CREATE TABLE IF NOT EXISTS task (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增ID',
+    user_id     VARCHAR(64)  NOT NULL COMMENT '用户ID',
+    topic_id    VARCHAR(64)  DEFAULT NULL COMMENT '主题ID',
+    message_id  VARCHAR(64)  DEFAULT NULL COMMENT '消息ID',
+    state       TINYINT      NOT NULL DEFAULT 0 COMMENT '状态',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id)
+) ENGINE=InnoDB COMMENT='任务表';
