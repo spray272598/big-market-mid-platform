@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.groupbuy.infrastructure.dao.IGroupBuyDiscountDao">
+
+    <!-- 按折扣ID查询折扣配置 -->
+    <select id="queryGroupBuyDiscountByDiscountId" resultType="cn.bugstack.groupbuy.infrastructure.dao.po.GroupBuyDiscount">
+        SELECT id, discount_id, discount_name, discount_desc, discount_type, market_plan,
+               market_expr, tag_id, create_time, update_time
+        FROM group_buy_discount
+        WHERE discount_id = #{discountId}
+    </select>
+
+</mapper>

@@ -11,11 +11,24 @@ spring:
     url: jdbc:mysql://127.0.0.1:13306/mid_platform_groupbuy?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
     username: root
     password: 123456
+  redis:
+    redisson:
+      config: |
+        singleServerConfig:
+          address: "redis://127.0.0.1:16379"
+          database: 0
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
 
 mybatis:
   mapper-locations: classpath:/mybatis/mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 # Dubbo 注册中心（Nacos）
 dubbo:
@@ -29,3 +42,7 @@ dubbo:
     port: 20892
   scan:
     base-packages: cn.bugstack.groupbuy.trigger.http
+
+logging:
+  level:
+    root: info

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.groupbuy.infrastructure.dao.ICrowdTagsDetailDao">
+
+    <!-- 判断用户是否在标签范围内 -->
+    <select id="countByTagIdAndUserId" resultType="int">
+        SELECT COUNT(1)
+        FROM crowd_tags_detail
+        WHERE tag_id = #{tagId} AND user_id = #{userId}
+    </select>
+
+</mapper>

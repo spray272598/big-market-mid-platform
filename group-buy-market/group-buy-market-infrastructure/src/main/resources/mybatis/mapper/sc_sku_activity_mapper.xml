@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.groupbuy.infrastructure.dao.ISCSkuActivityDao">
+
+    <!-- 按来源/渠道/商品查询映射（定位活动） -->
+    <select id="querySCSkuActivityBySCGoodsId" resultType="cn.bugstack.groupbuy.infrastructure.dao.po.SCSkuActivity">
+        SELECT id, source, channel, activity_id, goods_id, create_time, update_time
+        FROM sc_sku_activity
+        WHERE source = #{source} AND channel = #{channel} AND goods_id = #{goodsId}
+    </select>
+
+</mapper>

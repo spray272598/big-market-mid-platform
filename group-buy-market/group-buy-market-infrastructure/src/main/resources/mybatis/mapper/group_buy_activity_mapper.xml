@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.bugstack.groupbuy.infrastructure.dao.IGroupBuyActivityDao">
+
+    <!-- 按活动ID查询有效（生效中）活动 -->
+    <select id="queryValidGroupBuyActivityByActivityId" resultType="cn.bugstack.groupbuy.infrastructure.dao.po.GroupBuyActivity">
+        SELECT id, activity_id, activity_name, discount_id, group_type, take_limit_count,
+               target, valid_time, status, start_time, end_time, tag_id, tag_scope,
+               create_time, update_time
+        FROM group_buy_activity
+        WHERE activity_id = #{activityId} AND status = 1
+    </select>
+
+    <!-- 按活动ID查询拼团活动（不限状态，锁单时由责任链校验可用性） -->
+    <select id="queryGroupBuyActivityByActivityId" resultType="cn.bugstack.groupbuy.infrastructure.dao.po.GroupBuyActivity">
+        SELECT id, activity_id, activity_name, discount_id, group_type, take_limit_count,
+               target, valid_time, status, start_time, end_time, tag_id, tag_scope,
+               create_time, update_time
+        FROM group_buy_activity
+        WHERE activity_id = #{activityId}
+    </select>
+
+</mapper>
