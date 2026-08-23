@@ -19,6 +19,9 @@ public class StrategyDispatch implements IStrategyDispatch {
     @Override
     public Integer getRandomAwardId(Long strategyId) {
         int rateRange = strategyRepository.getRateRange(strategyId);
+        if (rateRange <= 0) {
+            return null;
+        }
         return strategyRepository.getStrategyAwardAssemble(String.valueOf(strategyId), ThreadLocalRandom.current().nextInt(rateRange));
     }
 
