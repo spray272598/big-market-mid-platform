@@ -6,6 +6,11 @@ spring:
     name: group-buy-market
   profiles:
     active: dev
+  cloud:
+    sentinel:
+      transport:
+        dashboard:
+          port: 8080
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://127.0.0.1:13306/mid_platform_groupbuy?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
@@ -46,3 +51,12 @@ dubbo:
 logging:
   level:
     root: info
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always

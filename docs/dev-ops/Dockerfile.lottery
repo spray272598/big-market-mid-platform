@@ -1,0 +1,6 @@
+FROM eclipse-temurin:17-jre
+LABEL maintainer="marketing-platform"
+WORKDIR /app
+COPY lottery-market/lottery-market-app/target/lottery-market.jar app.jar
+EXPOSE 18093 20893
+ENTRYPOINT ["java", "-jar", "app.jar"]

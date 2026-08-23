@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: group-buy-market
+  cloud:
+    nacos:
+      server-addr: 127.0.0.1:8848
+      discovery:
+        namespace: dev
+        group: MARKETING_GROUP
+      config:
+        namespace: dev
+        group: MARKETING_GROUP
+        file-extension: yaml
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.${spring.cloud.nacos.config.file-extension}

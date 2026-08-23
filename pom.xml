@@ -17,6 +17,7 @@
         <module>seckill-market</module>
         <module>group-buy-market</module>
         <module>lottery-market</module>
+        <module>gateway</module>
     </modules>
 
     <properties>
@@ -35,6 +36,10 @@
         <lombok.version>1.18.30</lombok.version>
         <hutool.version>5.8.25</hutool.version>
         <project-version>1.0-SNAPSHOT</project-version>
+        <springcloud.version>2021.0.4</springcloud.version>
+        <springcloud.alibaba.version>2021.0.5.0</springcloud.alibaba.version>
+        <sentinel.version>1.8.6</sentinel.version>
+        <skywalking.version>8.16.0</skywalking.version>
     </properties>
 
     <parent>
@@ -46,6 +51,23 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Spring Cloud BOM -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>2021.0.4</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Spring Cloud Alibaba BOM -->
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>2021.0.5.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <!-- 中台公共模块 -->
             <dependency>
                 <groupId>cn.bugstack</groupId>

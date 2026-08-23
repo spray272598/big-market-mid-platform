@@ -1,0 +1,66 @@
+server:
+  port: 18080
+
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: seckill-market
+          uri: lb://seckill-market
+          predicates:
+            - Path=/api/seckill/**
+          filters:
+            - StripPrefix=2
+            - name: Sentinel
+              args:
+                flow-rules:
+                  - resource: seckill_api
+                    grade: 1
+                    count: 100
+                    strategy: 0
+        - id: group-buy-market
+          uri: lb://group-buy-market
+          predicates:
+            - Path=/api/groupbuy/**
+          filters:
+            - StripPrefix=2
+        - id: lottery-market
+          uri: lb://lottery-market
+          predicates:
+            - Path=/api/lottery/**
+          filters:
+            - StripPrefix=2
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+    instances:
+      seckill-market:
+        base-config: default
+      group-buy-market:
+        base-config: default
+      lottery-market:
+        base-config: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+sentinel:
+  transport:
+    dashboard:
+      port: 8080
