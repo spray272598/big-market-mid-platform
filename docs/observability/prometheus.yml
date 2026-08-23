@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'marketing-platform'
+
+scrape_configs:
+  - job_name: 'seckill-market'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['seckill-market:8091']
+
+  - job_name: 'group-buy-market'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['group-buy-market:8092']
+
+  - job_name: 'lottery-market'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['lottery-market:8093']
+
+  - job_name: 'gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['gateway:8080']

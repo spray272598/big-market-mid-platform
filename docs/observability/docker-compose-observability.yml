@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - marketing-network
+
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - marketing-network
+
+  skywalking-oap:
+    image: apache/skywalking-oap-server:8.16.0-java8
+    container_name: skywalking-oap
+    ports:
+      - "12800:12800"
+      - "11800:11800"
+    networks:
+      - marketing-network
+
+  skywalking-ui:
+    image: apache/skywalking-ui:8.16.0
+    container_name: skywalking-ui
+    ports:
+      - "8088:8080"
+    environment:
+      - SW_OAP_ADDRESS=skywalking-oap:12800
+    networks:
+      - marketing-network
+
+networks:
+  marketing-network:
+    driver: bridge

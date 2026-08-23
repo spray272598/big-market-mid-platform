@@ -40,6 +40,8 @@
         <springcloud.alibaba.version>2021.0.5.0</springcloud.alibaba.version>
         <sentinel.version>1.8.6</sentinel.version>
         <skywalking.version>8.16.0</skywalking.version>
+        <micrometer.version>1.9.12</micrometer.version>
+        <prometheus.version>0.16.0</prometheus.version>
     </properties>
 
     <parent>
@@ -154,6 +156,18 @@
                 <groupId>cn.bugstack</groupId>
                 <artifactId>lottery-market-trigger</artifactId>
                 <version>${project-version}</version>
+            </dependency>
+
+            <!-- Spring Boot Actuator -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-actuator</artifactId>
+            </dependency>
+            <!-- Micrometer Prometheus Registry -->
+            <dependency>
+                <groupId>io.micrometer</groupId>
+                <artifactId>micrometer-registry-prometheus</artifactId>
+                <version>${micrometer.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
