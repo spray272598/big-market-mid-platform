@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * 拼团微服务启动类
  */
-@SpringBootApplication(scanBasePackages = "cn.bugstack.groupbuy")
+@SpringBootApplication(scanBasePackages = {"cn.bugstack.groupbuy", "cn.bugstack.types"})
 @EnableDiscoveryClient
 @MapperScan("cn.bugstack.groupbuy.infrastructure.dao")
 @EnableScheduling

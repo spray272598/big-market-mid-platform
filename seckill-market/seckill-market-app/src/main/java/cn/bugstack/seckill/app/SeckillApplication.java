@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * 秒杀微服务启动类
  */
-@SpringBootApplication(scanBasePackages = "cn.bugstack.seckill")
+@SpringBootApplication(scanBasePackages = {"cn.bugstack.seckill", "cn.bugstack.types"})
 @EnableDiscoveryClient
 @MapperScan("cn.bugstack.seckill.infrastructure.dao")
 @EnableScheduling
