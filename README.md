@@ -1,154 +1,288 @@
-# big-market-mid-platform · 营销中台（DDD · Java）
+# big-market-mid-platform
 
-一个以 **DDD 六模块分层** 落地的营销中台，承载 **秒杀 / 拼团 / 抽奖** 三大营销限界上下文，每个上下文独立微服务、独立库、独立部署，通过 **Nacos + Dubbo** 互通。本地 **Docker 一键环境**（MySQL / Redis / RabbitMQ / Nacos + Prometheus / Grafana 监控）。
+> A marketing middle-platform engineered with DDD bounded contexts — flash sale, group buy, and lottery are decomposed into independently deployable microservices, each with its own database, build, and deployment pipeline.
 
-> 参考工程：`big-market`（DDD 范式与 dev-ops 模板）、`group-buy-market`（Java/Go 双版拼团，文档体系）、`project_go/group-buy-market`（README 与文档风格）。
+## Overview
 
----
+`big-market-mid-platform` is a marketing capability layer that consolidates three high-traffic promotional scenarios — **flash sale (秒杀)**, **group buy (拼团)**, and **lottery (抽奖)** — behind a unified, extensible architecture.
 
-## 为什么够秋招深度
+Instead of a monolithic promotional service, the system applies **Domain-Driven Design** to carve three bounded contexts, each owning its domain model, data store, and service lifecycle. Contexts collaborate through **Dubbo RPC** (registered/discoverable via **Nacos**) and **RabbitMQ** for asynchronous events, while a **Spring Cloud Gateway** fronts external traffic with Sentinel rate limiting and circuit breaking.
 
-| 维度 | 体现 |
-|------|------|
-| DDD | 三大限界上下文（seckill / group-buy / lottery）；每上下文 api/app/domain/infrastructure/trigger/types 六模块；仓储端口倒置；domain 不依赖 infrastructure |
-| 高并发 | 秒杀：Redis Lua 原子扣库存 + RabbitMQ 异步落单 + 限流；拼团：组队库存 occupy/recovery |
-| 最终一致 | 本地消息表 + MQ 重试 + 定时补偿；订单状态机约束状态流转 |
-| 可运维 | Docker 一键环境 + Prometheus/Grafana 全链路监控 + ELK 检索 |
-| 完整链路 | 秒杀：活动发布→预热→扣减→落单→支付；拼团：试算→锁单→结算成团→回调→退单逆向 |
+The project emphasizes production-grade engineering practices: atomic high-concurrency inventory deduction, saga-style eventual consistency for group-buy settlement and refunds, pluggable business rule engines (chain of responsibility / strategy tree / rule tree), and full-stack observability (Prometheus, Grafana, SkyWalking).
 
----
+### Engineering highlights
 
-## 工程结构
+- **DDD six-module layering** per bounded context (`api / app / domain / infrastructure / trigger / types`) with dependency inversion — `domain` defines repository ports, `infrastructure` implements them; the domain core is framework-agnostic and unit-testable without a database.
+- **High-concurrency flash sale**: Redis Lua atomic stock deduction + purchase-limit counting, RabbitMQ async order persistence, and a timeout job for order auto-close and stock release.
+- **Eventual consistency**: local outbox table + MQ retry + scheduled compensation; order/notify state machines constrain legal transitions.
+- **Pluggable rule engines**: chain of responsibility for activity validation, strategy tree for group-buy discount calculation (MJ / NC / ZJ / ZK), rule tree for lottery strategy assembly and account quota.
+- **Observability by default**: Micrometer + Prometheus metrics, Grafana dashboards, SkyWalking distributed tracing, Spring Boot Actuator endpoints, and Sentinel flow control.
+- **One-command local environment**: docker-compose brings up MySQL / Redis / RabbitMQ / Nacos / Prometheus / Grafana with port isolation.
+
+## Architecture
+
+```
+                         ┌─────────────────────────────────────┐
+                         │           Nacos (registry + config)  │
+                         └────────▲──────────────────▲─────────┘
+                                  │  register/discover│
+       ┌──────────────────────────┼──────────────────┼──────────────────────────┐
+       │                          │                  │                          │
+  ┌────▼─────┐   Dubbo RPC   ┌─────┴────┐        ┌─────┴────┐             ┌─────▼────┐
+  │ seckill  │◀────────────▶│ group-buy│  RPC   │ lottery  │   HTTP/RPC  │ external  │
+  │ -market  │              │ -market  │◀──────▶│ -market  │◀───────────▶│ callers   │
+  │ :18091   │              │ :18092   │        │ :18093   │             │           │
+  └────┬─────┘              └────┬─────┘        └────┬─────┘             └──────────┘
+       │  trigger→domain←infra  │  same             │  same
+       ▼                        ▼                    ▼
+  ┌──────────────────────────────────────────────────────────────┐
+  │  MySQL(13306)   Redis(16379)   RabbitMQ(5672)                  │
+  │  seckill db     stock deduct    async order / notify          │
+  │  groupbuy db    team stock      team / refund events          │
+  │  lottery db     assembly cache  award records                 │
+  └──────────────────────────────────────────────────────────────┘
+       │                                  │
+  ┌────▼──────────┐                  ┌─────▼─────┐
+  │ Prometheus    │  scrape           │  Grafana  │
+  │ :9090         │◀─────────────────│ :3000     │
+  └───────────────┘                  └───────────┘
+        (SkyWalking :11800 for tracing)
+```
+
+All external traffic enters through **Spring Cloud Gateway** (Nacos discovery + Sentinel), which routes to the three contexts. Inter-context collaboration uses Dubbo RPC.
+
+### Bounded contexts
+
+| Bounded context | Service (HTTP) | Dubbo port | Database | Outbound RPC |
+|---|---|---|---|---|
+| Flash sale | seckill-market-app :18091 | 20891 | mid_platform_seckill | ISeckillTradeRpcService |
+| Group buy | group-buy-market-app :18092 | 20892 | mid_platform_groupbuy | internal RPC |
+| Lottery | lottery-market-app :18093 | 20893 | mid_platform_lottery | internal RPC |
+
+Each context owns an independent database and deployment; no context reads another's database directly — this is the core of the middle-platform "horizontal split".
+
+### Middleware responsibilities
+
+| Middleware | Responsibility |
+|---|---|
+| MySQL 8.0 | Activity config, orders, notify tasks, award/account persistence |
+| Redis (Redisson) | Flash-sale stock deduction, group-buy team stock, caches, purchase-limit counters |
+| RabbitMQ | Async order persistence, group-buy team/refund events, notify callbacks |
+| Nacos | Dubbo service registry/discovery + centralized configuration |
+| Sentinel | Gateway/per-service rate limiting and circuit breaking |
+| Prometheus + Grafana | Full-chain metrics collection and visualization |
+| SkyWalking | Distributed tracing across contexts |
+
+## DDD layering
+
+Every bounded context applies the same six-module structure:
+
+| Module | Responsibility |
+|---|---|
+| **api** | Contracts: Dubbo RPC interfaces, request/response DTOs, unified `Response` |
+| **app** | Bootstrap + Spring/middleware bean configuration, `application.yml` |
+| **domain** | Business core: aggregates, domain services, value objects, **outbound repository ports** `I*Repository` |
+| **infrastructure** | Repository implementations, MyBatis DAO/PO, Redis/MQ adapters (implements domain ports) |
+| **trigger** | Protocol adapters: HTTP controllers, Jobs, MQ listeners, RPC providers (kept thin) |
+| **types** | Context-local value objects, enums, exception codes |
+
+Cross-context common types (`Response`, `Constants`, `BaseEvent`, `AppException`, `ResponseCode`) live in `mid-platform-common`.
+
+**Dependency direction** (dependency inversion):
+
+```
+trigger ─────▶ domain ◀──── infrastructure
+   │             ▲               │
+   │             │ implements port │
+   └──── app ────┘               ▼
+                          MySQL / Redis / RabbitMQ
+```
+
+- `domain` is the core and the pivot of inversion: it defines `I*Repository` ports and depends on nothing in `infrastructure`; `infrastructure` depends on `domain` and implements the ports, so the domain is testable without DB/Redis.
+- `trigger` only adapts protocols (validation, DTO ↔ domain-object mapping); no business rules.
+- `app` only assembles beans and injects configuration.
+
+See [docs/ddd.md](docs/ddd.md) for the full DDD rationale and a comparison with traditional MVC.
+
+## Bounded contexts
+
+### Flash sale — `seckill-market`
+
+Core domain: `SeckillActivity` / `SeckillOrder` aggregates, `ISeckillActivityRepository` / `ISeckillOrderRepository` / `ISeckillStockRepository` ports, `SeckillTradeServiceImpl`.
+
+Implemented capabilities:
+
+- Activity publishing and stock warm-up to Redis.
+- **Atomic stock deduction** via Redis Lua (check stock + purchase-limit + decrement in one script) — eliminates oversell under concurrency.
+- **Async order persistence**: a successful deduction publishes a RabbitMQ message and returns a queue number immediately; a consumer writes `seckill_order` and reconciles stock.
+- **Timeout auto-close**: `SeckillTimeoutJob` releases stock for unpaid orders.
+- Purchase-limit enforcement (per-user counters in Redis).
+
+### Group buy — `group-buy-market`
+
+Core domain: `activity` subdomain (discount trial, `TrialBalanceEntity`) and `trade` subdomain (`GroupBuyOrderAggregate` / `GroupBuyRefundAggregate` / `GroupBuyTeamSettlementAggregate`, `ITradePort` / `ITradeRepository`).
+
+Implemented capabilities:
+
+- **Discount trial** with a strategy tree: `AbstractDiscountCalculateService` + `MJCalculateService` (满减) / `NCalculateService` (内购) / `ZJCalculateService` (直减) / `ZKCalculateService` (折扣).
+- **Validation chain of responsibility**: `BusinessLinkedList` + `AbstractLogicHandler` + `ILogicHandler` (activity → stock → purchase-limit).
+- **Lock order → settle team → refund reverse**: team settlement writes a local outbox `notify_task`; MQ drives downstream callbacks; `TimeoutRefundJob` handles refund reverse and stock recovery.
+- Notify callbacks via `GroupBuyNotifyController` / `GroupBuyNotifyJob`; team events via `GroupBuyTeamConsumer`.
+
+### Lottery — `lottery-market`
+
+Core domain: `activity` (raffle partake, rule tree, account quota), `award` (award issue, records), `credit` (credit account trade).
+
+Implemented capabilities:
+
+- **Raffle strategy assembly** with a rule tree (`RaffleActivityPartakeService`): strategy weighting, stock checks, and hit resolution.
+- **Account quota**: daily/monthly activity accounts (`ActivityAccountDayEntity` / `ActivityAccountMonthEntity`) constrain participation frequency.
+- **Credit quota**: `TradeAggregate` / `CreditAccountEntity` model credit deduction and recharge.
+- **Award issue**: `AwardService` writes `UserAwardRecordEntity` and syncs stock via `UpdateAwardStockJob`.
+- Winning records and audit trail.
+
+## Engineering deep dives
+
+### High-concurrency flash sale
+
+Stock validation and deduction happen entirely in Redis (single-threaded Lua execution = atomic, no race window). Database writes are pushed to MQ consumers, so the hot path never blocks on MySQL. Hotspots (inventory, purchase-limit) are kept in memory; the DB only persists the final order asynchronously.
+
+### Eventual consistency
+
+Group-buy settlement spans inventory, team state, and notify dispatch. The project uses a **local outbox** pattern: the business transaction and the outbox row commit together; an async sender delivers the message to RabbitMQ and marks it sent. Consumers are idempotent (deduplicated by message/business key). A scheduled job scans unconfirmed/outbox rows for compensation. `notify_task` follows a state machine (init → success → retrying → failed) so illegal transitions are rejected.
+
+### Business rule engines
+
+- **Chain of responsibility** — activity validation pipeline, handlers pluggable and order-independent.
+- **Strategy tree** — group-buy discount selection by type.
+- **Rule tree** — lottery strategy assembly and quota decisions.
+
+These patterns keep `domain` open for extension (new rules = new handlers/strategies) and closed for modification.
+
+### Observability
+
+- **Metrics**: `micrometer-registry-prometheus` + Actuator `/actuator/prometheus`; Prometheus scrapes 18091/18092/18093; Grafana dashboards pre-provisioned.
+- **Tracing**: SkyWalking agent (`docs/observability/skywalking-agent-setup.md`) correlates cross-context calls via trace id.
+- **Flow control**: Sentinel at the gateway and per service.
+- **Logging**: structured logs to stdout for centralized collection.
+
+See [docs/observability](docs/observability) for compose, dashboard JSON, and SkyWalking setup.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Language | Java 17 |
+| Framework | Spring Boot 2.7.12, Spring Cloud 2021.0.4 / Alibaba 2021.0.5.0 |
+| RPC | Apache Dubbo 3.0.9 |
+| Registry / Config | Nacos 2.1.0 |
+| Gateway | Spring Cloud Gateway + Sentinel 1.8.6 |
+| MQ | RabbitMQ |
+| Cache | Redis 7 + Redisson 3.26.0 |
+| ORM | MyBatis 2.3.1 |
+| Database | MySQL 8.0.33 |
+| Observability | Micrometer, Prometheus, Grafana, SkyWalking 8.16.0, Actuator |
+| Build | Maven (multi-module) |
+| Container | Docker, docker-compose |
+
+## Getting started
+
+### 1) Start middleware
+
+```bash
+cd docs/dev-ops
+sh start.sh   # or: docker-compose -f docker-compose-environment.yml up -d
+```
+
+| Service | Address | Credentials |
+|---|---|---|
+| MySQL | 127.0.0.1:13306 | root / 123456 |
+| Redis | 127.0.0.1:16379 | none |
+| RabbitMQ management | http://127.0.0.1:15672 | admin / admin |
+| Nacos | http://127.0.0.1:8848/nacos | nacos / nacos |
+| Prometheus | http://127.0.0.1:9090 | — |
+| Grafana | http://127.0.0.1:3000 | admin / admin |
+
+Ports are shifted (13306 / 16379) to avoid colliding with locally running services; every `application.yml` is aligned.
+
+### 2) Start applications
+
+```bash
+cd ../..                # project root
+mvn -DskipTests clean install
+# start each *Application in your IDE, or:
+mvn spring-boot:run -pl seckill-market/seckill-market-app
+mvn spring-boot:run -pl group-buy-market/group-buy-market-app
+mvn spring-boot:run -pl lottery-market/lottery-market-app
+# gateway:
+mvn spring-boot:run -pl gateway
+```
+
+| Service | HTTP port | Dubbo port |
+|---|---|---|
+| seckill-market-app | 18091 | 20891 |
+| group-buy-market-app | 18092 | 20892 |
+| lottery-market-app | 18093 | 20893 |
+| gateway | (configurable) | — |
+
+### 3) Observe
+
+Open Grafana at http://127.0.0.1:3000 (Prometheus datasource pre-provisioned). After apps expose `/actuator/prometheus`, the three service ports appear as Prometheus targets.
+
+Full steps in [docs/quickstart.md](docs/quickstart.md).
+
+## Project structure
 
 ```
 big-market-mid-platform/
 ├── docs/
-│   ├── dev-ops/                          # ★ Docker 一键环境
-│   │   ├── docker-compose-environment.yml
-│   │   ├── mysql/{my.cnf, sql/init.sql}
-│   │   ├── redis/redis.conf
-│   │   ├── rabbitmq/enabled_plugins
-│   │   ├── prometheus/prometheus.yml
-│   │   └── grafana/provisioning/
-│   ├── ddd.md                            # DDD 分层与依赖
-│   ├── architecture.md                   # 限界上下文与整体架构
-│   └── quickstart.md                     # 快速上手
-├── mid-platform-common/                  # 跨上下文公共类型（Response/Constants/AppException/BaseEvent）
-├── seckill-market/                       # 秒杀限界上下文
-│   ├── seckill-market-api/               # 对外契约（ISeckillTradeRpcService）
-│   ├── seckill-market-app/               # 启动 + 配置（端口 18091）
-│   ├── seckill-market-domain/            # 领域模型 + 出站仓储端口
-│   ├── seckill-market-infrastructure/    # 仓储实现 + dao + mybatis mapper
-│   ├── seckill-market-trigger/           # 协议适配（HTTP/Job/Listener/RPC）
-│   └── seckill-market-types/             # 上下文内值对象/枚举/异常
-├── group-buy-market/                     # 拼团限界上下文（同结构，端口 18092）
-├── lottery-market/                       # 抽奖限界上下文（同结构，端口 18093）
-├── .gitignore
-└── pom.xml                               # 父 POM
+│   ├── dev-ops/                     # Docker one-command environment
+│   ├── observability/               # Prometheus / Grafana / SkyWalking
+│   ├── ddd.md                       # DDD layering & dependencies
+│   ├── architecture.md              # Bounded contexts & overall architecture
+│   └── quickstart.md                # Quick start
+├── mid-platform-common/             # Cross-context common types
+├── gateway/                         # Spring Cloud Gateway + Sentinel
+├── seckill-market/                  # Flash sale bounded context
+│   ├── seckill-market-{api,app,domain,infrastructure,trigger,types}
+├── group-buy-market/                # Group buy bounded context
+│   ├── group-buy-market-{api,app,domain,infrastructure,trigger,types}
+├── lottery-market/                  # Lottery bounded context
+│   ├── lottery-market-{api,app,domain,infrastructure,trigger,types}
+├── pom.xml                          # Parent POM
+└── README.md
 ```
 
-**六模块职责：**
-
-| 模块 | 一句话 |
-|----|--------|
-| **api** | 对外合同：DTO + RPC 接口（Dubbo 暴露） |
-| **app** | 启动入口 + Spring/中间件配置 |
-| **domain** | 业务规则 + 出站仓储端口定义（不依赖任何实现） |
-| **infrastructure** | 仓储实现 + dao + redis/mq 适配（实现 domain 的 port） |
-| **trigger** | 协议适配：HTTP/Job/Listener/RPC（越瘦越好） |
-| **types** | 上下文内值对象/枚举/异常 |
-
-**依赖方向：**
-
-```
-trigger ──▶ domain ◀── infrastructure
-   │           ▲
-   │           │ (实现 port)
-   └── app 组装
-```
-
-DDD 合规与分层说明见 [docs/ddd.md](docs/ddd.md)，整体架构见 [docs/architecture.md](docs/architecture.md)。
-
----
-
-## 5 分钟启动
-
-### 1）起中间件
-
-```bash
-cd docs/dev-ops
-sh start.sh   # 或 docker-compose -f docker-compose-environment.yml up -d
-```
-
-| 服务 | 地址 | 账号 |
-|------|------|------|
-| MySQL | 127.0.0.1:13306 | root / 123456 |
-| Redis | 127.0.0.1:16379 | 无密码 |
-| RabbitMQ 管理台 | http://127.0.0.1:15672 | admin / admin |
-| Nacos | http://127.0.0.1:8848/nacos | nacos / nacos |
-| phpMyAdmin | http://127.0.0.1:8899 | root / 123456 |
-| Redis Commander | http://127.0.0.1:8081 | admin / admin |
-| Prometheus | http://127.0.0.1:9090 | — |
-| Grafana | http://127.0.0.1:3000 | admin / admin |
-
-> 端口刻意避让宿主机本地常用服务（mysql 13306 / redis 16379），各 `application.yml` 已对齐。
-
-### 2）起应用
-
-```bash
-cd ../..   # 回到项目根
-mvn -DskipTests clean install         # 编译六模块
-# 在 IDE 中分别启动三个 *Application（或 mvn spring-boot:run -pl <app模块>）
-#   seckill-market-app   → 18091
-#   group-buy-market-app → 18092
-#   lottery-market-app   → 18093
-```
-
-> 端口、Dubbo 协议端口（20891/20892/20893）、Nacos 地址均已在各 `application.yml` 配好。
-
-### 3）观测
-
-Grafana → http://127.0.0.1:3000（已预置 Prometheus 数据源）。应用接入 `micrometer-registry-prometheus` + `management.endpoints.web.exposure.include=prometheus` 后即可在 Prometheus targets 看到 18091/18092/18093。
-
-完整启动步骤见 [docs/quickstart.md](docs/quickstart.md)。
-
----
-
-## 限界上下文与落点
-
-| 限界上下文 | 库 | Dubbo 端口 | 关键能力（路线图） |
-|------|------|------|------|
-| **seckill-market** | mid_platform_seckill | 20891 | 活动发布/库存预热/Redis 原子扣减/RabbitMQ 异步落单/超时关单 |
-| **group-buy-market** | mid_platform_groupbuy | 20892 | 拼团活动/折扣试算(策略树)/锁单/结算成团/回调/退单逆向 |
-| **lottery-market** | mid_platform_lottery | 20893 | 抽奖策略装配/规则树/活动账户额度/中奖记录 |
-
----
-
-## 开发路线（进度）
-
-- [x] **阶段一 · 基础设施**：DDD 六模块骨架 + Docker 一键环境（mysql/redis/rabbitmq/nacos + 监控）+ 三库 schema
-- [x] **阶段二 · 文档**：README + docs（ddd/architecture/quickstart）
-- [ ] **阶段三 · 秒杀领域**：参考 `big-market` DDD 范式，打通 api→trigger→domain→infrastructure 纵向
-- [ ] **阶段四 · 拼团领域**：参考 `group-buy-market`，落地试算/锁单/结算/退单
-- [ ] **阶段五 · 抽奖领域**：策略装配 + 规则树
-- [ ] **阶段六 · 可运维**：app Dockerfile/build.sh + CI + 全链路监控看板
-
----
-
-## 文档索引
-
-- [docs/ddd.md](docs/ddd.md) — DDD 分层与依赖方向
-- [docs/architecture.md](docs/architecture.md) — 限界上下文与整体架构
-- [docs/quickstart.md](docs/quickstart.md) — 快速上手（含端口表与冒烟）
-
-## 测试
+## Testing
 
 ```bash
 mvn test
 ```
 
-随领域实现逐步补齐：领域服务单测、设计模式单测、仓储集成测试。
+Unit tests cover domain services (e.g. `SeckillTradeServiceImplTest`), aggregates, and design-pattern logic; repository integration tests exercise DAO/Redis/MQ adapters.
+
+## Roadmap
+
+- [x] DDD six-module skeleton + Docker environment + three schemas
+- [x] Flash-sale vertical slice (warm-up → deduct → async order → timeout close)
+- [x] Group-buy closed loop (trial → lock → settle → refund reverse)
+- [x] Lottery closed loop (strategy assembly → quota → award → stock sync)
+- [x] Cross-context RPC (Dubbo) + Spring Cloud Gateway + Sentinel
+- [x] Real RabbitMQ event pipeline + local outbox compensation
+- [x] Observability (Prometheus / Grafana / SkyWalking)
+- [x] Unit & integration tests
+- [ ] CI/CD pipeline (build → image → deploy)
+- [ ] Performance baseline & load-test report (flash-sale QPS/RT)
+- [ ] Extended playbooks (coupon, fission, points mall)
+- [ ] Production hardening (sharding / READ-replica, cluster deployment)
+
+## Documentation
+
+- [docs/ddd.md](docs/ddd.md) — DDD layering and dependency direction
+- [docs/architecture.md](docs/architecture.md) — bounded contexts and overall architecture
+- [docs/quickstart.md](docs/quickstart.md) — quick start (ports & smoke test)
+- [docs/observability](docs/observability) — Prometheus / Grafana / SkyWalking setup
 
 ## License
 
-学习与秋招展示用途，DDD 范式与 dev-ops 模板参考小傅哥 `big-market` / `group-buy-market` 教学项目。
+Released under the MIT License. The project adapts and extends the DDD paradigm and dev-ops templates from 小傅哥's `big-market` / `group-buy-market` open-source teaching projects, restructured into a microservices middle-platform.
